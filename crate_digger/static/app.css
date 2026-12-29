@@ -1,0 +1,5 @@
+/* Only what Bootstrap has no class for. */
+.artwork { width: 72px; height: 72px; object-fit: cover; }
+.min-w-0 { min-width: 0; }
+.tracklist { max-height: 18rem; overflow-y: auto; }
+.description { white-space: pre-wrap; max-height: 14rem; overflow-y: auto; }

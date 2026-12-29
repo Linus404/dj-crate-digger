@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DJ Crate Digger</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/vendor/bootstrap.min.css">
+  <link rel="stylesheet" href="/static/vendor/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <nav class="navbar border-bottom">
+    <div class="container">
+      <a class="navbar-brand" href="/"><i class="bi bi-vinyl-fill me-2"></i>DJ Crate Digger</a>
+      <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#help">
+        <i class="bi bi-question-circle me-1"></i>How it works
+      </button>
+    </div>
+  </nav>
+
+  <main class="container py-4">
+    <h1 class="h3">Find free tracks to play out</h1>
+    <p class="text-body-secondary">Searches SoundCloud and Bandcamp. Only free downloads are shown.</p>
+
+    <form id="search" role="search">
+      <div class="input-group input-group-lg">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input id="q" class="form-control" type="search" required autofocus
+               aria-label="Genres or search words" placeholder="Genres, e.g. gabber, frenchcore">
+        <button class="btn btn-primary px-4" type="submit">Dig</button>
+      </div>
+      <div class="form-text">Separate several genres with commas. Each is searched on its own.</div>
+      <div class="input-group mt-2">
+        <label class="input-group-text" for="exclude"><i class="bi bi-slash-circle me-1"></i>Exclude</label>
+        <input id="exclude" class="form-control" type="search" placeholder="Genres you never want, e.g. hiphop, pop">
+      </div>
+      <div id="examples" class="d-flex flex-wrap gap-2 mt-2">
+        <span class="text-body-secondary small align-self-center">Add:</span>
+      </div>
+    </form>
+
+    <section id="results" class="mt-4 d-none">
+      <ul class="nav nav-tabs" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button class="nav-link active" id="tab-soundcloud" data-bs-toggle="tab" data-bs-target="#soundcloud" type="button" role="tab">
+            <i class="bi bi-cloud-fill me-1"></i>SoundCloud <span class="count badge text-bg-secondary ms-1"></span>
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="tab-bandcamp" data-bs-toggle="tab" data-bs-target="#bandcamp" type="button" role="tab">
+            <i class="bi bi-disc me-1"></i>Bandcamp <span class="count badge text-bg-secondary ms-1"></span>
+          </button>
+        </li>
+      </ul>
+
+      <div class="tab-content pt-3">
+        <div class="tab-pane show active" id="soundcloud" role="tabpanel">
+          <p class="small text-body-secondary">Single tracks and mixes that have a download button or say they're free.</p>
+          <div class="filters row g-2 mb-3">
+            <div class="col-12 col-lg"><input class="form-control" type="search" data-filter="text" aria-label="Filter results" placeholder="Filter by title, artist or tag"></div>
+            <div class="col-12 col-md-4 col-lg-auto"><select class="form-select" data-filter="length" aria-label="Length">
+              <option value="">Any length</option><option value="short">Tracks (under 10 min)</option><option value="long">Mixes (10 min or more)</option>
+            </select></div>
+            <div class="col-12 col-md-4 col-lg-auto"><select class="form-select" data-filter="via" aria-label="How to get it">
+              <option value="">Any way to get it</option><option value="button">Download button</option><option value="text">Link or description</option>
+            </select></div>
+            <div class="col-12 col-md-4 col-lg-auto"><select class="form-select" data-filter="sort" aria-label="Sort by">
+              <option value="date">Newest first</option><option value="plays">Most played</option><option value="likes">Most liked</option>
+            </select></div>
+            <fieldset class="col-12">
+              <legend class="visually-hidden">Versions</legend>
+              <span class="small text-body-secondary me-2" aria-hidden="true">Only show:</span>
+              <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" id="v-bootleg" value="bootleg"><label class="form-check-label" for="v-bootleg">Bootlegs</label></div>
+              <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" id="v-edit" value="edit"><label class="form-check-label" for="v-edit">Edits</label></div>
+              <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" id="v-flip" value="flip"><label class="form-check-label" for="v-flip">Flips</label></div>
+              <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" id="v-remix" value="remix"><label class="form-check-label" for="v-remix">Remixes</label></div>
+              <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" id="v-tool" value="tool"><label class="form-check-label" for="v-tool">Tools</label></div>
+              <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" id="v-vip" value="vip"><label class="form-check-label" for="v-vip">VIPs</label></div>
+            </fieldset>
+          </div>
+        </div>
+
+        <div class="tab-pane" id="bandcamp" role="tabpanel">
+          <p class="small text-body-secondary">Releases that are free or "name your price" (enter 0 at checkout).</p>
+          <div class="filters row g-2 mb-3">
+            <div class="col-12 col-md"><input class="form-control" type="search" data-filter="text" aria-label="Filter results" placeholder="Filter by title, artist or city"></div>
+            <div class="col-6 col-md-auto"><select class="form-select" data-filter="type" aria-label="Release size">
+              <option value="">Any size</option><option value="single">Singles</option><option value="multi">EPs and albums</option>
+            </select></div>
+            <div class="col-6 col-md-auto"><select class="form-select" id="bc-sort" aria-label="Which releases to search">
+              <option value="new">Newest releases</option><option value="top">Best-selling releases</option>
+            </select></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container small text-body-secondary py-3 border-top">
+    Free software (MIT). Not affiliated with SoundCloud or Bandcamp. Support the artists you play.
+  </footer>
+
+  <div class="modal fade" id="help" tabindex="-1" aria-labelledby="help-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h5" id="help-title">How it works</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p>Type one or more genres and press <strong>Dig</strong>. Listen here, then open the track or release to download it.</p>
+          <h3 class="h6">SoundCloud</h3>
+          <p>For each genre it searches the words, the words plus "free", and the genre tag. It keeps tracks with a
+            download button, a free offer in the title, description or buy button, or a link to a download gate.
+            Gates may ask you to follow or repost. This is a best guess, so check before you rely on it.</p>
+          <h3 class="h6">Bandcamp</h3>
+          <p>Looks up each genre as a tag, scans 500 releases and keeps the free and "name your price" ones.</p>
+          <p>Spellings are covered for you: "drum &amp; bass" also finds "dnb", and "hard techno" also finds "hardtechno".</p>
+          <p><strong>Exclude</strong> hides results tagged with those genres. It applies when you press Dig, and is remembered unless your browser blocks site storage.</p>
+          <p class="mb-0">The filters above the results only narrow what is already loaded, except
+            "Newest / Best-selling", which searches Bandcamp again.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/vendor/bootstrap.bundle.min.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

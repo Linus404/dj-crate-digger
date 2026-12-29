@@ -1,0 +1,41 @@
+[project]
+name = "dj-crate-digger"
+version = "1.0.0"
+description = "Find free-to-download tracks on SoundCloud and Bandcamp"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "crate_digger/static/vendor/LICENSE.*"]
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.170.3",
+    "uvicorn>=0.58.0",
+    "yt-dlp>=2026.12.12",
+]
+keywords = ["dj", "soundcloud", "bandcamp", "free-download"]
+
+[project.scripts]
+dj-crate-digger = "crate_digger.app:main"
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.18.4",
+    "pytest>=9.2.0",
+    "ruff",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["B008"]  # FastAPI declares parameters as argument defaults
+
+[tool.hatch.build.targets.wheel]
+packages = ["crate_digger"]
