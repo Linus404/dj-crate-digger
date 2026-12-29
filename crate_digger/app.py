@@ -11,7 +11,7 @@ from typing import Literal
 
 import uvicorn
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from crate_digger import __version__, bandcamp, soundcloud
@@ -26,7 +26,7 @@ MAX_TERMS = 30
 CSP = (
     "default-src 'self'; "
     "img-src 'self' data: https://*.sndcdn.com https://*.bcbits.com; "
-    "media-src https://bandcamp.com https://*.bcbits.com; "
+    "media-src 'self' https://*.bcbits.com; "
     "frame-src https://w.soundcloud.com"
 )
 
@@ -64,7 +64,9 @@ def soundcloud_search(q: str = Query(...), exclude: str = "") -> dict:
 
 
 @app.get("/api/bandcamp/search")
-def bandcamp_search(q: str = Query(...), sort: Literal["new", "top"] = "new", exclude: str = "") -> dict:
+def bandcamp_search(
+    q: str = Query(...), sort: Literal["new", "top", "rand"] = "new", exclude: str = ""
+) -> dict:
     _check_query(q, exclude)
     try:
         items, warnings = bandcamp.search(q, sort, exclude)
@@ -80,6 +82,15 @@ def bandcamp_release(band_id: int = Query(..., ge=1), release_id: int = Query(..
     except (OSError, ValueError) as exc:
         logger.warning("Release lookup failed: %s", exc)
         raise HTTPException(502, "Could not load this release from Bandcamp.") from exc
+
+
+@app.get("/api/bandcamp/stream")
+def bandcamp_stream(url: str = Query(...)) -> RedirectResponse:
+    try:
+        return RedirectResponse(bandcamp.resolve_stream(url))
+    except (OSError, ValueError) as exc:
+        logger.warning("Stream lookup failed: %s", exc)
+        raise HTTPException(502, "Could not load this preview from Bandcamp.") from exc
 
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")

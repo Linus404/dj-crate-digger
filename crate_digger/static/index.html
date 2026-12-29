@@ -66,11 +66,11 @@
               <option value="">Any way to get it</option><option value="button">Download button</option><option value="text">Link or description</option>
             </select></div>
             <div class="col-12 col-md-4 col-lg-auto"><select class="form-select" data-filter="sort" aria-label="Sort by">
-              <option value="date">Newest first</option><option value="plays">Most played</option><option value="likes">Most liked</option>
+              <option value="date">Newest first</option><option value="plays">Most played</option><option value="likes">Most liked</option><option value="shuffle">Random order</option>
             </select></div>
             <fieldset class="col-12">
               <legend class="visually-hidden">Versions</legend>
-              <span class="small text-body-secondary me-2" aria-hidden="true">Only show:</span>
+              <span class="small text-body-secondary me-2" aria-hidden="true">Title must contain one of:</span>
               <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" id="v-bootleg" value="bootleg"><label class="form-check-label" for="v-bootleg">Bootlegs</label></div>
               <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" id="v-edit" value="edit"><label class="form-check-label" for="v-edit">Edits</label></div>
               <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" id="v-flip" value="flip"><label class="form-check-label" for="v-flip">Flips</label></div>
@@ -89,7 +89,7 @@
               <option value="">Any size</option><option value="single">Singles</option><option value="multi">EPs and albums</option>
             </select></div>
             <div class="col-6 col-md-auto"><select class="form-select" id="bc-sort" aria-label="Which releases to search">
-              <option value="new">Newest releases</option><option value="top">Best-selling releases</option>
+              <option value="new">Newest releases</option><option value="top">Best-selling releases</option><option value="rand">Random releases</option>
             </select></div>
           </div>
         </div>
@@ -111,7 +111,8 @@
         <div class="modal-body">
           <p>Type one or more genres and press <strong>Dig</strong>. Listen here, then open the track or release to download it.</p>
           <h3 class="h6">SoundCloud</h3>
-          <p>For each genre it searches the words, the words plus "free", and the genre tag. It keeps tracks with a
+          <p>For each genre it searches the name, the genre tag, and the name plus words like "free download", "remix"
+            or "edit" (with more than 8 genres, only plus "free"). It keeps tracks with a
             download button, a free offer in the title, description or buy button, or a link to a download gate.
             Gates may ask you to follow or repost. This is a best guess, so check before you rely on it.</p>
           <h3 class="h6">Bandcamp</h3>
@@ -119,7 +120,7 @@
           <p>Spellings are covered for you: "drum &amp; bass" also finds "dnb", and "hard techno" also finds "hardtechno".</p>
           <p><strong>Exclude</strong> hides results tagged with those genres. It applies when you press Dig, and is remembered unless your browser blocks site storage.</p>
           <p class="mb-0">The filters above the results only narrow what is already loaded, except
-            "Newest / Best-selling", which searches Bandcamp again.</p>
+            "Newest / Best-selling / Random", which searches Bandcamp again.</p>
         </div>
       </div>
     </div>

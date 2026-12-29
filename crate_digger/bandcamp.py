@@ -22,6 +22,7 @@ from crate_digger.genres import spellings
 
 _DISCOVER_API = "https://bandcamp.com/api/discover/1/discover_web"
 _RELEASE_API = "https://bandcamp.com/api/mobile/24/tralbum_details"
+_STREAM_REDIRECT = "https://bandcamp.com/stream_redirect?"
 PAGE_SIZE = 500  # releases scanned per tag; only the free ones are kept
 
 # Bandcamp answers "429 Too Many Requests" to bursts, so pace, retry and cache.
@@ -57,9 +58,9 @@ def _fetch_json(request: urllib.request.Request) -> dict:
     raise AssertionError("unreachable")
 
 
-def _request_json(url: str, body: dict | None = None) -> dict:
+def _request_json(url: str, body: dict | None = None, cache: bool = True) -> dict:
     data = json.dumps(body).encode() if body else None
-    cached = _cache.get((url, data))
+    cached = _cache.get((url, data)) if cache else None
     if cached and time.monotonic() - cached[0] < CACHE_SECONDS:
         return cached[1]
     request = urllib.request.Request(
@@ -123,6 +124,7 @@ def _discover(tags: tuple[str, ...], sort: str) -> list[dict]:
             "size": PAGE_SIZE,
             "include_result_types": ["a"],
         },
+        cache=sort != "rand",  # a repeated random search should give new releases
     )
     if "results" not in data:
         raise ValueError(f"Bandcamp API error: {data.get('error_type', 'unexpected response')}")
@@ -130,7 +132,7 @@ def _discover(tags: tuple[str, ...], sort: str) -> list[dict]:
 
 
 def search(query: str, sort: str = "new", exclude: str = "") -> tuple[list[dict], list[str]]:
-    """Free releases for comma-separated genres. `sort` is "new" or "top"."""
+    """Free releases for comma-separated genres. `sort` is "new", "top" or "rand"."""
     tags = tag_names(query)
     releases, warnings = run_queries(lambda tag: _discover((tag,), sort), tags, SEARCH_TIMEOUT)
 
@@ -144,9 +146,34 @@ def search(query: str, sort: str = "new", exclude: str = "") -> tuple[list[dict]
             unwanted, problems = [], ["failed"]
         if problems:
             warnings.append("Some excluded genres could not be checked and may still show up.")
+        if sort == "rand":
+            warnings.append("With random releases, some excluded genres may still show up.")
         unwanted_ids = {release["id"] for release in unwanted}
         releases = [r for r in releases if r["id"] not in unwanted_ids]
     return releases, warnings
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
+def resolve_stream(url: str) -> str:
+    """Turn a stream redirect link into the audio file's address.
+
+    Chromium browsers block the redirect itself (ERR_BLOCKED_BY_ORB), so the
+    server follows it for them.
+    """
+    if not url.startswith(_STREAM_REDIRECT):
+        raise ValueError("Not a Bandcamp stream link")
+    try:
+        urllib.request.build_opener(_NoRedirect).open(url, timeout=15).close()
+    except urllib.error.HTTPError as exc:
+        target = exc.headers.get("Location", "")
+        host = urllib.parse.urlsplit(target).hostname or ""
+        if target.startswith("https://") and host.endswith(".bcbits.com"):
+            return target
+    raise ValueError("Bandcamp did not return an audio address")
 
 
 def release(band_id: int, release_id: int) -> dict:

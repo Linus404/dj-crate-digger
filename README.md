@@ -9,7 +9,7 @@ follow the link to get the download.
 Install [uv](https://docs.astral.sh/uv/) and Git, then:
 
 ```bash
-uvx --from git+https://github.com/Linus404/dj-crate-digger@v1.0.0 dj-crate-digger
+uvx --from git+https://github.com/Linus404/dj-crate-digger@v1.1.0 dj-crate-digger
 ```
 
 Or, from a clone of this repository:
@@ -31,8 +31,10 @@ results are merged. Common spellings are searched too (`drum & bass` / `dnb`,
 their genre, tags and hashtags; Bandcamp releases against their tags. The list
 is remembered between visits if your browser allows site storage.
 
-**SoundCloud** runs three searches per genre, up to 200 tracks each: the text
-`genre`, the text `genre free`, and the genre/tag. A track is kept if
+**SoundCloud** searches each genre as text, as a genre tag, and together with
+"free", "free download", "free dl", "remix", "edit", "bootleg", "flip" and "dj
+tool", taking up to about 300 tracks each. With more than 8 genre spellings only
+"free" is added, to keep the number of requests reasonable. A track is kept if
 
 - it has a download button, or
 - its title, description or buy button offers it for free, or
@@ -41,15 +43,15 @@ is remembered between visits if your browser allows site storage.
 
 The text check is a heuristic and can be wrong in both directions.
 
-**Bandcamp** looks up each genre as a tag and scans 500 releases (newest or
-best-selling). A release is kept if it is a free download or "name your price"
+**Bandcamp** looks up each genre as a tag and scans 500 releases (newest,
+best-selling or random). A release is kept if it is a free download or "name your price"
 with a minimum of 0.
 
 Bandcamp limits how fast it can be asked, so requests are paced and cached for
 ten minutes. Many genres plus exclusions can take a minute or two.
 
 Filters and sorting on the page work on the results already loaded. Only the
-Bandcamp "Newest / Best-selling" choice starts a new search.
+Bandcamp "Newest / Best-selling / Random" choice starts a new search.
 
 ## Privacy and limits
 

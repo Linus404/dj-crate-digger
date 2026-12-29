@@ -95,6 +95,7 @@ function bandcampPlayer(release) {
       if (!box.isConnected) return; // closed while loading
       const audio = el("audio", { controls: true, className: "w-100 mb-2" });
       const playable = data.tracks.filter((t) => safeUrl(t.stream));
+      const source = (t) => `/api/bandcamp/stream?${new URLSearchParams({ url: t.stream })}`;
       const rows = playable.map((t) => el("button", { type: "button", className: "list-group-item list-group-item-action d-flex justify-content-between gap-3" },
         el("span", { className: "text-break", textContent: t.title }),
         el("span", { className: "small", textContent: duration(t.duration) })));
@@ -103,7 +104,7 @@ function bandcampPlayer(release) {
         rows[current].classList.remove("active");
         current = index;
         rows[current].classList.add("active");
-        audio.src = playable[current].stream;
+        audio.src = source(playable[current]);
         audio.play().catch(() => {}); // the browser may require a click on the player
       };
       rows.forEach((row, index) => row.addEventListener("click", () => play(index)));
@@ -127,8 +128,8 @@ const SOURCES = {
   soundcloud: {
     params: () => ({}),
     matches(track, f) {
-      const words = [track.title, ...track.tags].join(" ").toLowerCase();
-      const isVersion = (v) => new RegExp(v === "tool" ? "\\b(dj)?tools?\\b" : `\\b${v}s?\\b`).test(words);
+      const title = track.title.toLowerCase();
+      const isVersion = (v) => new RegExp(v === "tool" ? "\\b(dj)?tools?\\b" : `\\b${v}s?\\b`).test(title);
       return (!f.text || [track.title, track.artist, track.genre, ...track.tags].join(" ").toLowerCase().includes(f.text))
         && (!f.versions.length || f.versions.some(isVersion))
         && (!f.length || (f.length === "long") === (track.duration >= 600))
@@ -196,6 +197,9 @@ for (const [name, source] of Object.entries(SOURCES)) {
     closePlayer();
     list.replaceChildren();
     status.replaceChildren();
+    if (pending.length < items.length) {
+      status.append(el("p", { className: "small text-body-secondary", textContent: `Your filters show ${pending.length} of ${items.length} results.` }));
+    }
     if (items.length && !pending.length) {
       status.append(el("p", { className: "text-center text-body-secondary py-4", textContent: "No results match these filters." }));
     }
@@ -208,10 +212,10 @@ for (const [name, source] of Object.entries(SOURCES)) {
     items = [];
     redraw();
     tabCount.replaceChildren(el("span", { className: "spinner-border spinner-border-sm" }));
-    status.replaceChildren(el("p", { className: "text-center text-body-secondary py-4", textContent: name === "bandcamp" ? "Digging… many genres can take a minute or two." : "Digging…" }));
+    status.replaceChildren(el("p", { className: "text-center text-body-secondary py-4", textContent: name === "bandcamp" ? "Digging… many genres can take a minute or two." : "Digging… this can take a little while." }));
     try {
       const data = await getJson(`/api/${name}/search?${new URLSearchParams({ q: query, exclude, ...source.params() })}`, request.signal);
-      items = data.items;
+      items = data.items.map((item) => ({ ...item, shuffle: Math.random() }));
       redraw();
       if (!items.length) {
         status.append(el("p", { className: "text-center text-body-secondary py-4", textContent: "Nothing free found. Try another genre or spelling." }));
@@ -228,6 +232,12 @@ for (const [name, source] of Object.entries(SOURCES)) {
 
   more.addEventListener("click", showMore);
   for (const input of pane.querySelectorAll("[data-filter], fieldset input")) input.addEventListener("input", redraw);
+  // Picking "Random order" deals a new order each time.
+  $('[data-filter="sort"]', pane)?.addEventListener("change", (event) => {
+    if (event.target.value !== "shuffle") return;
+    for (const item of items) item.shuffle = Math.random();
+    redraw();
+  });
 }
 
 $("#bc-sort").addEventListener("change", () => SOURCES.bandcamp.search());

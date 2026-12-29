@@ -120,3 +120,19 @@ def test_bandcamp_retries_when_rate_limited(monkeypatch):
     monkeypatch.setattr(bandcamp.urllib.request, "urlopen", urlopen)
     assert bandcamp._request_json("https://example.invalid/") == {"ok": True}
     assert len(calls) == 2
+
+
+@pytest.mark.parametrize(
+    "url", ["http://127.0.0.1/", "https://bandcamp.com.evil.example/stream_redirect?x", "file:///etc/passwd"]
+)
+def test_stream_only_follows_bandcamp_links(url):
+    with pytest.raises(ValueError):
+        bandcamp.resolve_stream(url)
+
+
+@pytest.mark.parametrize("genres, per_genre", [(2, 10), (9, 3)])
+def test_soundcloud_searches_deeper_for_few_genres(monkeypatch, genres, per_genre):
+    seen = []
+    monkeypatch.setattr(soundcloud, "_fetch", lambda query: seen.append(query) or [])
+    soundcloud.search(",".join(f"genre{i}" for i in range(genres)))
+    assert len(seen) == genres * per_genre

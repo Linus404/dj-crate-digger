@@ -16,6 +16,11 @@ from crate_digger.free import detect_free_text
 from crate_digger.genres import is_excluded, spellings
 
 PAGE_SIZE = 200
+PAGES = 2  # SoundCloud stops returning results after about 300 per query
+SEARCH_TIMEOUT = 120
+# Extra wordings reach tracks that the plain genre search ranks too low to return.
+EXTRA_WORDS = ("free download", "free dl", "remix", "edit", "bootleg", "flip", "dj tool")
+MAX_DEEP_TERMS = 8  # beyond this the extra wordings would mean hundreds of requests
 _TAG_RE = re.compile(r'"([^"]+)"|(\S+)')
 
 
@@ -63,11 +68,12 @@ def to_track(item: dict) -> dict | None:
 
 def search(query: str, exclude: str = "") -> tuple[list[dict], list[str]]:
     """Free tracks for comma-separated terms. Returns (tracks, warnings)."""
+    terms = list(dict.fromkeys(s for t in split_terms(query) for s in spellings(t)))
+    words = ("free", *EXTRA_WORDS) if len(terms) <= MAX_DEEP_TERMS else ("free",)
     queries: list[tuple[str, str]] = []
-    for term in dict.fromkeys(s for t in split_terms(query) for s in spellings(t)):
-        # Text search, "free" text search, and genre/tag search.
-        queries += [("text", term), ("text", f"{term} free"), ("tag", term)]
-    tracks, warnings = run_queries(_fetch, queries)
+    for term in terms:
+        queries += [("text", term), ("tag", term), *(("text", f"{term} {word}") for word in words)]
+    tracks, warnings = run_queries(_fetch, queries, SEARCH_TIMEOUT)
     banned = split_terms(exclude)
     return [t for t in tracks if not is_excluded(t["genre"], t["tags"], t["description"], banned)], warnings
 
@@ -79,10 +85,13 @@ def _fetch(query: tuple[str, str]) -> list[dict]:
     with yt_dlp.YoutubeDL(opts) as ydl:
         ie = ydl.get_info_extractor("Soundcloud")
         ie.initialize()
-        data = ie._call_api(
-            f"{ie._API_V2_BASE}search/tracks",
-            text,
-            query={**params, "limit": PAGE_SIZE},
-            headers=ie._HEADERS,
-        )
-    return [track for item in data["collection"] if item and (track := to_track(item))]
+        url = f"{ie._API_V2_BASE}search/tracks"
+        params = {**params, "limit": PAGE_SIZE, "linked_partitioning": 1}
+        items: list[dict] = []
+        for _ in range(PAGES):
+            data = ie._call_api(url, text, query=params, headers=ie._HEADERS)
+            items += data["collection"]
+            url, params = data.get("next_href"), {}  # the next link carries its own parameters
+            if not url or not data["collection"]:
+                break
+    return [track for item in items if item and (track := to_track(item))]
